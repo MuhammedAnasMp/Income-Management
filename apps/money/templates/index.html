@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Financial Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'slide-in': 'slideIn 0.5s ease-out',
+                        'fade-in': 'fadeIn 0.6s ease-out',
+                        'bounce-subtle': 'bounceSubtle 2s infinite',
+                        'pulse-glow': 'pulseGlow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        slideIn: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' }
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        },
+                        bounceSubtle: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-3px)' }
+                        },
+                        pulseGlow: {
+                            '0%': { boxShadow: '0 0 5px rgba(59, 130, 246, 0.5)' },
+                            '100%': { boxShadow: '0 0 20px rgba(59, 130, 246, 0.8)' }
+                        }
+                    },
+                    backdropBlur: {
+                        xs: '2px',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 min-h-screen font-sans text-white">
+    <!-- Background Effects -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse"></div>
+        <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse"></div>
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-10 animate-pulse"></div>
+    </div>
+
+    {% load custom_filters %}
+    <div class="relative flex min-h-screen">
+        <!-- Sidebar -->
+        <aside class="w-72 bg-white/5 backdrop-blur-xl border-r border-white/10 p-6 hidden lg:block">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">FinanceApp</h2>
+                <p class="text-gray-400 text-sm mt-1">Modern Dashboard</p>
+            </div>
+            <nav>
+                <ul class="space-y-2">
+                    <li><a href="#" class="flex items-center py-3 px-4 rounded-xl bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/30 text-blue-300 transition-all duration-300 hover:from-blue-500/30 hover:to-purple-500/30">
+                        <span class="w-2 h-2 bg-blue-400 rounded-full mr-3"></span>Dashboard
+                    </a></li>
+                    <li><a href="#" class="flex items-center py-3 px-4 rounded-xl text-gray-300 hover:bg-white/5 hover:text-white transition-all duration-300">
+                        <span class="w-2 h-2 bg-gray-400 rounded-full mr-3"></span>Accounts
+                    </a></li>
+                    <li><a href="#" class="flex items-center py-3 px-4 rounded-xl text-gray-300 hover:bg-white/5 hover:text-white transition-all duration-300">
+                        <span class="w-2 h-2 bg-gray-400 rounded-full mr-3"></span>Transactions
+                    </a></li>
+                    <li><a href="#" class="flex items-center py-3 px-4 rounded-xl text-gray-300 hover:bg-white/5 hover:text-white transition-all duration-300">
+                        <span class="w-2 h-2 bg-gray-400 rounded-full mr-3"></span>Loans
+                    </a></li>
+                    <li><a href="#" class="flex items-center py-3 px-4 rounded-xl text-gray-300 hover:bg-white/5 hover:text-white transition-all duration-300">
+                        <span class="w-2 h-2 bg-gray-400 rounded-full mr-3"></span>Savings
+                    </a></li>
+                </ul>
+            </nav>
+            <!-- Quick Stats -->
+            <div class="mt-8 p-4 bg-white/5 rounded-xl border border-white/10">
+                <h3 class="text-sm font-medium text-gray-300 mb-3">Quick Stats</h3>
+                <div class="space-y-2">
+                    <div class="flex justify-between">
+                        <span class="text-xs text-gray-400">Total Accounts</span>
+                        <span class="text-sm font-semibold text-green-400">{{ accounts.count }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-xs text-gray-400">This Month</span>
+                        <span class="text-sm font-semibold text-blue-400">{{ account_summaries|get_item:accounts.0.id|get_item:'current'|get_item:'net' }} {{ accounts.0.currency|default:"USD" }}</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 lg:p-8 overflow-auto">
+            <!-- Header -->
+            <div class="mb-8 animate-fade-in">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                    <div>
+                        <h1 class="text-4xl lg:text-5xl font-bold bg-gradient-to-r from-white via-blue-100 to-purple-100 bg-clip-text text-transparent mb-2">
+                            Financial Dashboard
+                        </h1>
+                        <p class="text-gray-400">Welcome back! Here's your financial overview.</p>
+                    </div>
+                    <div class="mt-4 lg:mt-0">
+                        <button class="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl font-medium hover:from-blue-600 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl">
+                            Export Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {% for account in accounts %}
+            <div class="mb-12 animate-slide-in">
+                <div class="mb-6 flex items-center">
+                    <h2 class="text-2xl font-semibold text-white">{{ account.name }} ({{ account.get_currency_display }})</h2>
+                    <div class="ml-3 px-3 py-1 bg-green-500/20 text-green-400 rounded-full text-sm">Active</div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Total Balance -->
+                    <div class="group bg-white/5 backdrop-blur-xl p-6 rounded-2xl border border-white/10 hover:bg-white/10 transition-all duration-300 hover:border-blue-500/50 hover:shadow-2xl hover:shadow-blue-500/20">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-300">Total Balance</h3>
+                            <div class="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                                <div class="w-3 h-3 bg-blue-400 rounded-full"></div>
+                            </div>
+                        </div>
+                        <p class="text-3xl font-bold text-blue-400 mb-2">{{ account_summaries|get_item:account.id|get_item:'total_balance' }} {{ account.currency }}</p>
+                        <div class="flex items-center text-sm">
+                            <span class="text-green-400">+5.2%</span>
+                            <span class="text-gray-400 ml-2">from last month</span>
+                        </div>
+                    </div>
+
+                    <!-- Total Savings -->
+                    <div class="group bg-white/5 backdrop-blur-xl p-6 rounded-2xl border border-white/10 hover:bg-white/10 transition-all duration-300 hover:border-green-500/50 hover:shadow-2xl hover:shadow-green-500/20">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-300">Total Savings</h3>
+                            <div class="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
+                                <div class="w-3 h-3 bg-green-400 rounded-full"></div>
+                            </div>
+                        </div>
+                        <p class="text-3xl font-bold text-green-400 mb-2">{{ account_summaries|get_item:account.id|get_item:'total_savings' }} {{ account.currency }}</p>
+                        <div class="flex items-center text-sm">
+                            <span class="text-green-400">+8.1%</span>
+                            <span class="text-gray-400 ml-2">from last month</span>
+                        </div>
+                    </div>
+
+                    <!-- This Month's Balance -->
+                    <div class="group bg-white/5 backdrop-blur-xl p-6 rounded-2xl border border-white/10 hover:bg-white/10 transition-all duration-300 hover:border-purple-500/50 hover:shadow-2xl hover:shadow-purple-500/20">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-300">This Month</h3>
+                            <div class="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                                <div class="w-3 h-3 bg-purple-400 rounded-full"></div>
+                            </div>
+                        </div>
+                        <p class="text-3xl font-bold text-purple-400 mb-2">{{ account_summaries|get_item:account.id|get_item:'current'|get_item:'net' }} {{ account.currency }}</p>
+                        <div class="flex items-center text-sm">
+                            <span class="text-green-400">+12.3%</span>
+                            <span class="text-gray-400 ml-2">net income</span>
+                        </div>
+                    </div>
+
+                    <!-- Previous Month's Balance -->
+                    <div class="group bg-white/5 backdrop-blur-xl p-6 rounded-2xl border border-white/10 hover:bg-white/10 transition-all duration-300 hover:border-orange-500/50 hover:shadow-2xl hover:shadow-orange-500/20">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-300">Previous Month</h3>
+                            <div class="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                                <div class="w-3 h-3 bg-orange-400 rounded-full"></div>
+                            </div>
+                        </div>
+                        <p class="text-3xl font-bold text-orange-400 mb-2">{{ account_summaries|get_item:account.id|get_item:'previous'|get_item:'net' }} {{ account.currency }}</p>
+                        <div class="flex items-center text-sm">
+                            <span class="text-orange-400">-2.1%</span>
+                            <span class="text-gray-400 ml-2">compared</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monthly Summary and Chart -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <!-- Summary Details -->
+                    <div class="bg-white/5 backdrop-blur-xl p-6 rounded-2xl border border-white/10">
+                        <h3 class="text-xl font-semibold mb-6 text-white flex items-center">
+                            <span class="w-2 h-2 bg-blue-400 rounded-full mr-3"></span>
+                            This Month's Summary
+                        </h3>
+                        <div class="grid grid-cols-2 gap-6">
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center p-3 bg-green-500/10 rounded-lg border border-green-500/20">
+                                    <span class="text-gray-300">Income</span>
+                                    <span class="font-semibold text-green-400">{{ account_summaries|get_item:account.id|get_item:'current'|get_item:'income' }} {{ account.currency }}</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-red-500/10 rounded-lg border border-red-500/20">
+                                    <span class="text-gray-300">Expenses</span>
+                                    <span class="font-semibold text-red-400">{{ account_summaries|get_item:account.id|get_item:'current'|get_item:'expenses' }} {{ account.currency }}</span>
+                                </div>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center p-3 bg-orange-500/10 rounded-lg border border-orange-500/20">
+                                    <span class="text-gray-300">Transfers Out</span>
+                                    <span class="font-semibold text-orange-400">{{ account_summaries|get_item:account.id|get_item:'current'|get_item:'transfers_out' }} {{ account.currency }}</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-purple-500/10 rounded-lg border border-purple-500/20">
+                                    <span class="text-gray-300">Transfers In</span>
+                                    <span class="font-semibold text-purple-400">{{ account_summaries|get_item:account.id|get_item:'current'|get_item:'transfers_in' }} {{ account.currency }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Chart -->
+                    <div class="bg-white/5 backdrop-blur-xl p-6 rounded-2xl border border-white/10">
+                        <h3 class="text-xl font-semibold mb-6 text-white flex items-center">
+                            <span class="w-2 h-2 bg-purple-400 rounded-full mr-3"></span>
+                            Spending Breakdown
+                        </h3>
+                        <div class="relative">
+                            <canvas id="chart-{{ account.id }}" class="max-w-full"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enhanced Transactions Table -->
+                <div class="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 overflow-hidden">
+                    <div class="p-6 border-b border-white/10">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                            <h3 class="text-xl font-semibold text-white flex items-center">
+                                <span class="w-2 h-2 bg-green-400 rounded-full mr-3"></span>
+                                Recent Transactions
+                            </h3>
+                            <div class="mt-4 sm:mt-0 flex space-x-3">
+                                <select class="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white text-sm focus:outline-none focus:border-blue-500/50">
+                                    <option>All Categories</option>
+                                    <option>Income</option>
+                                    <option>Expenses</option>
+                                    <option>Transfers</option>
+                                </select>
+                                <button class="px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg text-sm hover:bg-blue-500/30 transition-all">
+                                    Filter
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-white/5 border-b border-white/10">
+                                <tr>
+                                    <th class="p-4 text-gray-300 font-medium"></th> <!-- For expand/collapse button -->
+                                    <th class="p-4 text-gray-300 font-medium">Category</th>
+                                    <th class="p-4 text-gray-300 font-medium">Amount</th>
+                                    <th class="p-4 text-gray-300 font-medium">Dependent</th>
+                                    <th class="p-4 text-gray-300 font-medium">Date</th>
+                                    <th class="p-4 text-gray-300 font-medium">Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in transactions %}
+                                {% if transaction.account.id == account.id %}
+                                <!-- Debug: Transaction ID {{ transaction.id }} has {{ transaction.dependent_purposes.count }} purposes -->
+                                <tr class="border-b border-white/5 hover:bg-white/5 transition-all duration-200 group">
+                                    <td class="p-4">
+                                        {% if transaction.dependent_purposes.exists %}
+                                        <button class="toggle-purpose text-blue-400 hover:text-blue-300 transition-colors" data-target="purpose-{{ transaction.id }}">+</button>
+                                        {% endif %}
+                                    </td>
+                                    <td class="p-4">
+                                        <div class="flex items-center">
+                                            <div class="w-8 h-8 bg-{{ transaction.category.type|lower }}-500/20 rounded-lg flex items-center justify-center mr-3">
+                                                <div class="w-3 h-3 bg-{{ transaction.category.type|lower }}-400 rounded-full"></div>
+                                            </div>
+                                            <span class="text-gray-200">{{ transaction.category.name|default:"N/A" }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-4">
+                                        <span class="font-semibold {% if transaction.category.type == 'INCOME' %}text-green-400{% else %}text-red-400{% endif %}">
+                                            {% if transaction.category.type == 'INCOME' %}+{% endif %}{{ transaction.amount }} {{ transaction.account.currency }}
+                                        </span>
+                                    </td>
+                                    <td class="p-4 text-gray-300">{{ transaction.dependent.name|default:"N/A" }}</td>
+                                    <td class="p-4 text-gray-400">{{ transaction.date }}</td>
+                                    <td class="p-4 text-gray-300">{{ transaction.description|default:"N/A" }}</td>
+                                </tr>
+                                {% if transaction.dependent_purposes.exists %}
+                                <tr id="purpose-{{ transaction.id }}" class="hidden bg-white/10">
+                                    <td colspan="6" class="p-4">
+                                        <table class="w-full text-left">
+                                            <thead class="bg-white/5">
+                                                <tr>
+                                                    <th class="p-2 text-gray-300 font-medium">Purpose</th>
+                                                    <th class="p-2 text-gray-300 font-medium">Amount</th>
+                                                    <th class="p-2 text-gray-300 font-medium">Notes</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for purpose in transaction.dependent_purposes.all %}
+                                                <!-- Debug: Purpose ID {{ purpose.id }} for Transaction ID {{ transaction.id }} -->
+                                                <tr class="border-b border-white/5">
+                                                    <td class="p-2 text-gray-200">{{ purpose.get_purpose_display }}</td>
+                                                    <td class="p-2 text-gray-200">{{ purpose.amount }} {{ transaction.account.currency }}</td>
+                                                    <td class="p-2 text-gray-300">{{ purpose.notes|default:"N/A" }}</td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% endif %}
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="p-4 text-center text-gray-400">No transactions for this account.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="p-4 bg-white/5 border-t border-white/10 flex justify-center">
+                        <button class="px-6 py-2 text-blue-400 hover:text-blue-300 transition-colors text-sm">
+                            View All Transactions
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chart.js Script for Pie Chart -->
+                <script>
+                    const ctx_{{ account.id }} = document.getElementById('chart-{{ account.id }}').getContext('2d');
+                    const gradient_{{ account.id }} = ctx_{{ account.id }}.createLinearGradient(0, 0, 0, 400);
+                    gradient_{{ account.id }}.addColorStop(0, 'rgba(59, 130, 246, 0.8)');
+                    gradient_{{ account.id }}.addColorStop(1, 'rgba(147, 51, 234, 0.8)');
+
+                    new Chart(ctx_{{ account.id }}, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Income', 'Expenses', 'Transfers Out', 'Transfers In'],
+                            datasets: [{
+                                data: [
+                                    {{ account_summaries|get_item:account.id|get_item:'current'|get_item:'income' }},
+                                    {{ account_summaries|get_item:account.id|get_item:'current'|get_item:'expenses' }},
+                                    {{ account_summaries|get_item:account.id|get_item:'current'|get_item:'transfers_out' }},
+                                    {{ account_summaries|get_item:account.id|get_item:'current'|get_item:'transfers_in' }}
+                                ],
+                                backgroundColor: [
+                                    'rgba(34, 197, 94, 0.8)',   // Green for Income
+                                    'rgba(239, 68, 68, 0.8)',   // Red for Expenses
+                                    'rgba(249, 115, 22, 0.8)',  // Orange for Transfers Out
+                                    'rgba(147, 51, 234, 0.8)'   // Purple for Transfers In
+                                ],
+                                borderColor: [
+                                    'rgba(34, 197, 94, 1)',
+                                    'rgba(239, 68, 68, 1)',
+                                    'rgba(249, 115, 22, 1)',
+                                    'rgba(147, 51, 234, 1)'
+                                ],
+                                borderWidth: 2,
+                                cutout: '60%',
+                                hoverOffset: 8
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        color: '#e5e7eb',
+                                        padding: 20,
+                                        font: {
+                                            size: 12
+                                        }
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                    titleColor: '#ffffff',
+                                    bodyColor: '#e5e7eb',
+                                    borderColor: 'rgba(255, 255, 255, 0.1)',
+                                    borderWidth: 1,
+                                    callbacks: {
+                                        label: function(context) {
+                                            return `${context.label}: ${context.raw.toLocaleString()} {{ account.currency }}`;
+                                        }
+                                    }
+                                }
+                            },
+                            interaction: {
+                                intersect: false,
+                                mode: 'index',
+                            },
+                            animation: {
+                                animateRotate: true,
+                                duration: 2000
+                            }
+                        }
+                    });
+                </script>
+            </div>
+            {% empty %}
+            <div class="p-4 text-center text-gray-400">No accounts available.</div>
+            {% endfor %}
+
+            <!-- JavaScript for Toggling Child Rows and Animations -->
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    // Toggle accordion
+                    document.querySelectorAll('.toggle-purpose').forEach(button => {
+                        button.addEventListener('click', () => {
+                            const targetId = button.getAttribute('data-target');
+                            const targetRow = document.getElementById(targetId);
+                            if (!targetRow) {
+                                console.error(`Target row ${targetId} not found`);
+                                return;
+                            }
+                            if (targetRow.classList.contains('hidden')) {
+                                targetRow.classList.remove('hidden');
+                                button.textContent = '-';
+                            } else {
+                                targetRow.classList.add('hidden');
+                                button.textContent = '+';
+                            }
+                        });
+                    });
+
+                    // Animate cards on scroll
+                    const observer = new IntersectionObserver((entries) => {
+                        entries.forEach(entry => {
+                            if (entry.isIntersecting) {
+                                entry.target.style.opacity = '1';
+                                entry.target.style.transform = 'translateY(0)';
+                            }
+                        });
+                    });
+
+                    document.querySelectorAll('.group').forEach(card => {
+                        card.style.opacity = '0';
+                        card.style.transform = 'translateY(20px)';
+                        card.style.transition = 'all 0.6s ease-out';
+                        observer.observe(card);
+                    });
+                });
+            </script>
+        </main>
+    </div>
+</body>
+</html>
